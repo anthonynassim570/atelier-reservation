@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Atelier Lumière — Prendre rendez-vous</title>
+<style>
+  :root {
+    --bg: #F6F4EF;
+    --panel: #FFFFFF;
+    --ink: #24231F;
+    --ink-soft: #6B6A62;
+    --forest: #2F4A3C;
+    --clay: #B5652F;
+    --line: #E3DFD3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Trebuchet MS', 'Segoe UI', Arial, sans-serif;
+    min-height: 100vh;
+  }
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 56px 24px 80px;
+  }
+  header {
+    margin-bottom: 40px;
+  }
+  .eyebrow {
+    font-size: 13px;
+    color: var(--forest);
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(28px, 4vw, 40px);
+    margin: 0 0 12px 0;
+    line-height: 1.15;
+  }
+  .sub {
+    color: var(--ink-soft);
+    font-size: 15px;
+    max-width: 60ch;
+    line-height: 1.6;
+  }
+
+  .day-tabs {
+    display: flex;
+    gap: 8px;
+    margin: 32px 0 20px;
+    flex-wrap: wrap;
+  }
+  .day-tab {
+    padding: 10px 18px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--ink-soft);
+  }
+  .day-tab.active {
+    background: var(--forest);
+    color: #fff;
+    border-color: var(--forest);
+  }
+
+  .slots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 10px;
+    margin-bottom: 40px;
+  }
+  .slot-btn {
+    padding: 12px 8px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--ink);
+    text-align: center;
+  }
+  .slot-btn:hover { border-color: var(--forest); }
+  .slot-btn.selected {
+    background: var(--forest);
+    color: #fff;
+    border-color: var(--forest);
+  }
+  .slot-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+    text-decoration: line-through;
+  }
+  .empty-note {
+    color: var(--ink-soft);
+    font-size: 14px;
+    padding: 20px 0;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 28px;
+    max-width: 440px;
+  }
+  .panel h2 {
+    font-size: 18px;
+    margin: 0 0 4px 0;
+  }
+  .panel .chosen {
+    color: var(--clay);
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+  label {
+    font-size: 13px;
+    color: var(--ink-soft);
+    display: block;
+    margin-bottom: 6px;
+  }
+  input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-size: 15px;
+    margin-bottom: 16px;
+    font-family: inherit;
+  }
+  input:focus { outline: 2px solid var(--forest); outline-offset: 1px; }
+  button.confirm {
+    width: 100%;
+    padding: 14px;
+    background: var(--clay);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  button.confirm:hover { background: #98531f; }
+  button.confirm:disabled { background: #c9b39f; cursor: default; }
+
+  .status {
+    font-size: 14px;
+    margin-top: 14px;
+    min-height: 18px;
+  }
+  .status.ok { color: #2e6b3e; }
+  .status.err { color: #a13333; }
+
+  .confirmed-box {
+    text-align: center;
+    padding: 12px 0;
+  }
+  .confirmed-box .check {
+    font-size: 40px;
+    margin-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">ATELIER LUMIÈRE</div>
+      <h1>Choisissez un créneau, on s'occupe du reste.</h1>
+      <p class="sub">Séances de 30 minutes, du lundi au vendredi. Sélectionnez une date et une heure ci-dessous pour réserver votre place.</p>
+    </header>
+
+    <div class="day-tabs" id="day-tabs"></div>
+    <div class="slots-grid" id="slots-grid"><div class="empty-note">Chargement des créneaux…</div></div>
+
+    <div class="panel" id="panel" style="display:none;">
+      <div id="panel-form">
+        <h2>Confirmer votre rendez-vous</h2>
+        <div class="chosen" id="chosen-label"></div>
+        <label for="name">Votre nom</label>
+        <input id="name" type="text" placeholder="Camille Dubois" />
+        <label for="phone">Votre téléphone</label>
+        <input id="phone" type="tel" placeholder="06 12 34 56 78" />
+        <button class="confirm" id="confirm-btn">Confirmer le rendez-vous</button>
+        <div class="status" id="status"></div>
+      </div>
+      <div class="confirmed-box" id="panel-confirmed" style="display:none;">
+        <div class="check">✓</div>
+        <h2>Rendez-vous confirmé</h2>
+        <p class="sub" id="confirmed-detail"></p>
+      </div>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL = 'https://qgydbggrrcpcvyajdsoi.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFneWRiZ2dycmNwY3Z5YWpkc29pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgxNjM2NzMsImV4cCI6MjEwMzczOTY3M30.CuwCWXY-tjerFJx0uUXZ7FxxX0doWy8l55Okz8TqUkg';
+const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let allSlots = [];
+let selectedDay = null;
+let selectedSlot = null;
+
+function dayKey(iso) {
+  return iso.slice(0, 10);
+}
+
+function formatDayLabel(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+function formatTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+async function loadSlots() {
+  const { data, error } = await client
+    .from('slots')
+    .select('id, starts_at, duration_minutes, is_booked')
+    .order('starts_at', { ascending: true });
+
+  if (error) {
+    document.getElementById('slots-grid').innerHTML =
+      '<div class="empty-note">Impossible de charger les créneaux pour le moment.</div>';
+    return;
+  }
+  allSlots = data;
+  renderDayTabs();
+}
+
+function renderDayTabs() {
+  const days = [...new Set(allSlots.map(s => dayKey(s.starts_at)))];
+  const tabsEl = document.getElementById('day-tabs');
+  tabsEl.innerHTML = '';
+  if (!selectedDay && days.length) selectedDay = days[0];
+
+  days.forEach(day => {
+    const btn = document.createElement('button');
+    btn.className = 'day-tab' + (day === selectedDay ? ' active' : '');
+    btn.textContent = formatDayLabel(day);
+    btn.addEventListener('click', () => {
+      selectedDay = day;
+      renderDayTabs();
+      renderSlots();
+    });
+    tabsEl.appendChild(btn);
+  });
+  renderSlots();
+}
+
+function renderSlots() {
+  const grid = document.getElementById('slots-grid');
+  grid.innerHTML = '';
+  const daySlots = allSlots.filter(s => dayKey(s.starts_at) === selectedDay);
+
+  if (daySlots.length === 0) {
+    grid.innerHTML = '<div class="empty-note">Aucun créneau ce jour-là.</div>';
+    return;
+  }
+
+  daySlots.forEach(slot => {
+    const btn = document.createElement('button');
+    btn.className = 'slot-btn';
+    btn.textContent = formatTime(slot.starts_at);
+    btn.disabled = slot.is_booked;
+    if (selectedSlot && selectedSlot.id === slot.id) btn.classList.add('selected');
+    btn.addEventListener('click', () => {
+      selectedSlot = slot;
+      renderSlots();
+      showPanel();
+    });
+    grid.appendChild(btn);
+  });
+}
+
+function showPanel() {
+  document.getElementById('panel').style.display = 'block';
+  document.getElementById('panel-form').style.display = 'block';
+  document.getElementById('panel-confirmed').style.display = 'none';
+  document.getElementById('status').textContent = '';
+  const d = new Date(selectedSlot.starts_at);
+  const label = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) +
+    ' à ' + formatTime(selectedSlot.starts_at);
+  document.getElementById('chosen-label').textContent = label;
+}
+
+document.getElementById('confirm-btn').addEventListener('click', async () => {
+  const name = document.getElementById('name').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const status = document.getElementById('status');
+  const btn = document.getElementById('confirm-btn');
+
+  if (!name || !phone) {
+    status.textContent = 'Merci de remplir votre nom et votre téléphone.';
+    status.className = 'status err';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Confirmation en cours…';
+
+  const { error: bookingError } = await client.from('bookings').insert({
+    slot_id: selectedSlot.id,
+    client_name: name,
+    client_phone: phone
+  });
+
+  if (bookingError) {
+    status.textContent = "Une erreur est survenue, réessayez.";
+    status.className = 'status err';
+    btn.disabled = false;
+    btn.textContent = 'Confirmer le rendez-vous';
+    return;
+  }
+
+  await client.from('slots').update({ is_booked: true }).eq('id', selectedSlot.id);
+
+  document.getElementById('panel-form').style.display = 'none';
+  document.getElementById('panel-confirmed').style.display = 'block';
+  document.getElementById('confirmed-detail').textContent =
+    'À ' + formatTime(selectedSlot.starts_at) + ', ' + formatDayLabel(dayKey(selectedSlot.starts_at)) + '. Vous recevrez un rappel avant votre venue.';
+
+  await loadSlots();
+  selectedSlot = null;
+  btn.disabled = false;
+  btn.textContent = 'Confirmer le rendez-vous';
+});
+
+loadSlots();
+</script>
+</body>
+</html>
